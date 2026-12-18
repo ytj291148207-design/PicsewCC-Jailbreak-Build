@@ -33,6 +33,7 @@ static const CGFloat kPCWTileCanvasSize = 56.0;
 @end
 
 @interface CCUIContentModuleContext : NSObject
+- (id)delegate;
 - (void)dismissModule;
 @end
 
@@ -343,7 +344,16 @@ static void PCWStartPicsewBroadcast(void) {
 
 - (void)dismissControlCenter {
     id context = self.pcwContext;
-    if (context && [context respondsToSelector:@selector(dismissModule)]) {
+    if (!context) return;
+    // CCUIContentModuleContext's dismissModule only dismisses expanded content.
+    // The actual Control Center overlay is dismissed by its delegate.
+    id delegate = [context respondsToSelector:@selector(delegate)] ? ((id (*)(id, SEL))objc_msgSend)(context, @selector(delegate)) : nil;
+    SEL dismissSel = NSSelectorFromString(@"dismissControlCenterForContentModuleContext:");
+    if (delegate && [delegate respondsToSelector:dismissSel]) {
+        ((void (*)(id, SEL, id))objc_msgSend)(delegate, dismissSel, context);
+        return;
+    }
+    if ([context respondsToSelector:@selector(dismissModule)]) {
         ((void (*)(id, SEL))objc_msgSend)(context, @selector(dismissModule));
     }
 }

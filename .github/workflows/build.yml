@@ -68,7 +68,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PicsewCC-1.1.8
+          name: PicsewCC-1.1.9
           path: |
             dist/PicsewCC-rootless.deb
             dist/PicsewCC-roothide.deb
@@ -84,7 +84,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: PicsewCC-1.1.8
+          name: PicsewCC-1.1.9
           path: dist
       - uses: softprops/action-gh-release@v2
         with:
