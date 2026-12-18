@@ -1,0 +1,92 @@
+name: Build PicsewCC packages
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Theos
+        shell: bash
+        run: |
+          set -euo pipefail
+          export THEOS="$HOME/theos"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          if [[ ! -f "$THEOS/makefiles/common.mk" ]]; then
+            git clone --depth 1 --recursive https://github.com/roothide/theos.git "$THEOS"
+          fi
+
+      - name: Install ldid and SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          export THEOS="$HOME/theos"
+          mkdir -p "$THEOS/bin" "$THEOS/sdks"
+          if [[ ! -x "$THEOS/bin/ldid" ]]; then
+            arch=$(uname -m)
+            asset="ldid_macosx_${arch}"
+            curl -fL --retry 3 "https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7/${asset}" -o "$THEOS/bin/ldid"
+            chmod 0755 "$THEOS/bin/ldid"
+          fi
+          if [[ ! -d "$THEOS/sdks/iPhoneOS16.5.sdk" ]]; then
+            curl -fL --retry 3 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz -o /tmp/sdk.tar.xz
+            tar -xf /tmp/sdk.tar.xz -C "$THEOS/sdks"
+          fi
+          test -d "$THEOS/sdks/iPhoneOS16.5.sdk"
+          brew install dpkg xz || true
+          command -v dpkg-deb
+
+      - name: Build rootless package with chained fixups
+        shell: bash
+        run: |
+          set -euo pipefail
+          export THEOS="$HOME/theos"
+          export PATH="$THEOS/bin:/opt/homebrew/bin:$PATH"
+          chmod 0755 layout/DEBIAN/preinst roothide-repack.sh
+          make clean
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          rootless=$(ls build/*.deb | head -1)
+          test -n "$rootless"
+          mkdir -p dist
+          cp "$rootless" dist/PicsewCC-rootless.deb
+          ./roothide-repack.sh "$rootless" dist/PicsewCC-roothide.deb
+          dpkg-deb -f dist/PicsewCC-rootless.deb Package Version Architecture
+          dpkg-deb -f dist/PicsewCC-roothide.deb Package Version Architecture
+          otool -D .theos/obj/PicsewCC.bundle/PicsewCC || true
+          otool -arch arm64e -l .theos/obj/PicsewCC.bundle/PicsewCC | grep LC_DYLD_CHAINED_FIXUPS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PicsewCC-1.1.8
+          path: |
+            dist/PicsewCC-rootless.deb
+            dist/PicsewCC-roothide.deb
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PicsewCC-1.1.8
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.deb
+          fail_on_unmatched_files: true
