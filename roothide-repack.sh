@@ -24,7 +24,7 @@ if [[ -d "$root/Library/MobileSubstrate/DynamicLibraries" ]]; then
     done
 fi
 
-sed -i.bak 's/^Architecture:.*/Architecture: iphoneos-arm64e/; s/^Version:.*/Version: 1.1.9+roothide.1/' "$root/DEBIAN/control"
+sed -i.bak 's/^Architecture:.*/Architecture: iphoneos-arm64e/; s/^Version:.*/Version: 1.2.0+roothide.1/' "$root/DEBIAN/control"
 rm -f "$root/DEBIAN/control.bak"
 mkdir -p "$(dirname "$dst")"
 dpkg-deb -Zlzma --root-owner-group -b "$root" "$dst" || dpkg-deb -Zgzip --root-owner-group -b "$root" "$dst"

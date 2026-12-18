@@ -1,4 +1,4 @@
-# Picsew-cc模块 1.1.9
+# Picsew-cc模块 1.2.0
 
 面向 iOS 15–17.3.1、CCSupport。作者：Ntonia。
 
@@ -18,8 +18,8 @@
 
 ## 磁贴图标
 
-- 1.1.9 恢复使用稳定的 stock `CCUIToggleModule` 模块类，避免自定义内容控制器在设备上导致模块消失。
-- 图标使用完整 56×56 pt 透明画布；1.1.9 按不透明度 96 过滤发光边缘，只裁出实心 P 轮廓并居中绘制，修正光学偏左。
+- 1.2.0 恢复使用稳定的 stock `CCUIToggleModule` 模块类，避免自定义内容控制器在设备上导致模块消失。
+- 图标使用完整 56×56 pt 透明画布；1.2.0 按不透明度 96 过滤发光边缘，只裁出实心 P 轮廓并居中绘制，修正光学偏左。
 - 设置页滑杆：8–48 pt，实时刷新图标大小；
 - 设置页“用 Filza 打开图标素材目录”动态解析当前 roothide `.jbroot-XXXX`，路径为 `Library/ControlCenter/Bundles/PicsewCC.bundle/CustomIcons`；
 - 支持透明 `Icon@3x.png`（144×144）、`Icon@2x.png`（96×96）、`Glyph@3x.png` 等；替换后返回设置页或点“刷新磁贴图标”刷新。
